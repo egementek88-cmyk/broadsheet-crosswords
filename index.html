@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Broadsheet Crosswords</title>
+<meta name="claude:search" content="A newspaper crossword game with sixty full-size 15 by 15 pages in three levels: Morning (moderate), Evening (hard) and Midnight (very hard). Players fill the grid with a built-in keyboard, ask for a second clue or a letter, check their answers and pick up where they left off. Bold tabloid headlines on coloured newsprint. Also a crossword puzzle app, cruciword or word game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Broadsheet">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#17181a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<script>window.PWA=true</script>
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* Each edition is printed on its own paper stock; everything else is black ink. */
+:root{
+  color-scheme:light;
+  --ink:#17181a;
+  --mast:#17181a;
+  --cell:#fff;
+  --block:#17181a;
+  --rule:#17181a;
+  --soft:#4c4e50;
+  --line:#17181a38;--bad:#c4102e;
+  --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);
+  --l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);
+}
+[data-ed="1"]{--paper:#e6e8e6;--spot:#0b4fc4;--on:#fff;--hit:#c9dcff}
+[data-ed="2"]{--paper:#f8c9b8;--spot:#96123a;--on:#fff;--hit:#ffdccf}
+[data-ed="3"]{--paper:#a9c3d9;--spot:#12305c;--on:#fff;--hit:#d3e6f7}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]){color-scheme:dark;--ink:#eceae4;--mast:#0c0d0e;--cell:#454950;--block:#08090a;--rule:#08090a;--soft:#b4b3ae;--bad:#ff8f8f;--line:#eceae440;}
+  :root:not([data-theme=light]) [data-ed="1"]{--paper:#1d2022;--spot:#8db8ff;--on:#0c0d0e;--hit:#38507c;}
+  :root:not([data-theme=light]) [data-ed="2"]{--paper:#2b1d19;--spot:#ff9fb0;--on:#0c0d0e;--hit:#6d3a3a;}
+  :root:not([data-theme=light]) [data-ed="3"]{--paper:#14202c;--spot:#f3cf5b;--on:#0c0d0e;--hit:#4a4d38;}
+}
+:root[data-theme=dark]{color-scheme:dark;--ink:#eceae4;--mast:#0c0d0e;--cell:#454950;--block:#08090a;--rule:#08090a;--soft:#b4b3ae;--bad:#ff8f8f;--line:#eceae440;}
+:root[data-theme=dark] [data-ed="1"]{--paper:#1d2022;--spot:#8db8ff;--on:#0c0d0e;--hit:#38507c;}
+:root[data-theme=dark] [data-ed="2"]{--paper:#2b1d19;--spot:#ff9fb0;--on:#0c0d0e;--hit:#6d3a3a;}
+:root[data-theme=dark] [data-ed="3"]{--paper:#14202c;--spot:#f3cf5b;--on:#0c0d0e;--hit:#4a4d38;}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100%;background:var(--mast);color:var(--ink);font:16px/1.4 'Libre Franklin',-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:'League Gothic',Impact,sans-serif;font-weight:400;line-height:.92;text-wrap:balance}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid var(--spot,#8db8ff);outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Front page */
+.mast{background:var(--mast);color:#f1f0ec;padding:calc(var(--top) + 22px) calc(20px + var(--r)) 22px calc(20px + var(--l))}
+.wrap{max-width:1080px;margin:0 auto}
+.mast h1{font-size:clamp(60px,21vw,150px)}
+.go{display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;align-items:center;width:100%;text-align:left;margin-top:20px;padding:12px;background:var(--paper);color:var(--ink)}
+.go b{display:block;font:400 30px/1 'League Gothic',Impact,sans-serif}
+.go span{display:block;font-size:15px;color:var(--soft);margin-top:4px}
+.note{font-size:15px;line-height:1.45;color:#cfcdc6;margin-top:16px;display:flex;gap:12px;align-items:flex-start}
+.note p{flex:1}.note button{padding:4px 0;font-weight:700;text-decoration:underline;color:#fff;min-height:32px}
+.ed{background:var(--paper);padding:26px calc(20px + var(--r)) 32px calc(20px + var(--l))}
+.ed:last-child{padding-bottom:calc(36px + var(--bot))}
+.ed header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:4px solid var(--ink);padding-bottom:10px;margin-bottom:16px}
+.ed h2{font-size:clamp(46px,14vw,84px)}
+.ed header p{text-align:right;font-size:15px;line-height:1.3;color:var(--soft)}
+.ed header strong{display:block;color:var(--ink);font-weight:700}
+.pages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px}
+@media(min-width:560px){.pages{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:900px){.pages{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.pg{text-align:left;display:block}
+.pg svg{width:100%;height:auto;border:1.5px solid var(--rule)}
+.pg div{display:flex;justify-content:space-between;align-items:baseline;margin-top:5px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.pg div b{font:400 23px/1 'League Gothic',Impact,sans-serif;color:var(--ink)}
+.pg.done div span{color:var(--spot);font-weight:700}
+.pg:active svg,.go:active{opacity:.75}
+
+/* Puzzle page */
+#play{position:fixed;inset:0;height:100dvh;background:var(--paper);display:grid;grid-template:auto minmax(0,1fr) auto auto auto/minmax(0,1fr);grid-template-areas:'bar' 'stage' 'clue' 'tools' 'keys';overflow:hidden;overscroll-behavior:none}
+.bar{grid-area:bar;background:var(--mast);color:#f1f0ec;display:grid;grid-template-columns:48px 1fr auto 48px;align-items:center;padding:var(--top) calc(4px + var(--r)) 0 calc(4px + var(--l))}
+.bar button{height:46px;display:grid;place-items:center}
+.bar h1{font-size:27px;line-height:46px;white-space:nowrap}
+.bar time{font-size:15px;font-variant-numeric:tabular-nums;padding-right:6px;color:#cfcdc6}
+#stage{grid-area:stage;overflow:hidden;display:grid;place-items:center;padding:6px}
+#stage.zoom{overflow:auto;display:block;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#stage.zoom #grid{margin:0 auto}
+#grid{--c:24px;display:grid;grid-template-columns:repeat(15,var(--c));grid-auto-rows:var(--c);gap:1px;padding:1px;background:var(--rule);width:max-content;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#stage.zoom #grid{touch-action:pan-x pan-y}
+#grid i{font-style:normal;position:relative;display:grid;place-items:center;background:var(--cell);font-weight:650;font-size:calc(var(--c)*.62);line-height:1;padding:calc(var(--c)*.14) 0 0 calc(var(--c)*.1);cursor:pointer}
+#grid i.x{background:var(--block);cursor:default}
+#grid i.w{background:var(--hit)}
+#grid i.on{background:var(--spot);color:var(--on)}
+#grid i small{position:absolute;left:calc(var(--c)*.07);top:calc(var(--c)*.05);font-size:max(6px,calc(var(--c)*.27));line-height:1;font-weight:500;letter-spacing:-.02em}
+#grid i span{position:relative;z-index:1}
+#grid i.got::after{content:'';position:absolute;right:0;top:0;border:solid transparent;border-width:0 calc(var(--c)*.24) calc(var(--c)*.24) 0;border-right-color:var(--spot)}
+#grid i.on.got::after{border-right-color:var(--on)}
+#grid i.bad::before{content:'';position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - 1.2px),var(--bad) calc(50% - 1.2px) calc(50% + 1.2px),transparent calc(50% + 1.2px))}
+#grid.win i:not(.x){animation:win .5s both;animation-delay:calc(var(--d)*28ms)}
+@keyframes win{40%{background:var(--spot);color:var(--on);transform:scale(1.12)}}
+
+.clue{grid-area:clue;display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:stretch;border-top:3px solid var(--ink);min-height:88px;padding:0 var(--r) 0 var(--l)}
+.clue>button{display:grid;place-items:center}
+#say{display:block;place-items:normal;text-align:left;padding:9px 0 8px;max-height:132px;overflow-y:auto;align-self:center;width:100%}
+#say b{font:400 20px/1 'League Gothic',Impact,sans-serif;color:var(--spot);display:block;margin-bottom:3px}
+#say span{font-size:17px;line-height:1.28;font-weight:500;display:block}
+#say em{font-style:normal;display:block;font-size:15.5px;line-height:1.3;margin-top:5px;padding-top:5px;border-top:1px solid var(--ink)}
+.tools{grid-area:tools;display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr;gap:6px;padding:0 calc(6px + var(--r)) 7px calc(6px + var(--l))}
+.tools button{height:44px;border:1.5px solid var(--ink);font-weight:650;font-size:15px;white-space:nowrap}
+.tools .hint{background:var(--spot);border-color:var(--spot);color:var(--on)}
+.tools button:active{opacity:.7}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.keys{grid-area:keys;background:var(--mast);padding:7px calc(3px + var(--r)) calc(7px + var(--bot)) calc(3px + var(--l));display:grid;gap:6px}
+.keys div{display:flex;justify-content:center;gap:5px}
+.keys button{flex:0 1 calc(10% - 5px);height:clamp(40px,6.2dvh,54px);background:#f4f3ef;color:#17181a;font-weight:600;font-size:20px;border-radius:4px;display:grid;place-items:center;touch-action:none}
+.keys button.del{flex-basis:calc(15% - 5px);background:#8f9193}
+.keys button.down{background:var(--spot);color:var(--on)}
+.lists{display:none}
+
+/* Clue lists, used in the sheet and beside the grid on iPad */
+.cl h3{font-size:34px;border-bottom:3px solid var(--ink);padding-bottom:6px;margin-bottom:4px}
+.cl button{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px;width:100%;text-align:left;padding:8px 6px;font-size:16px;line-height:1.32;border-bottom:1px solid var(--line)}
+.cl button>b{font:400 21px/1.02 'League Gothic',Impact,sans-serif}
+.cl button.cur{background:var(--hit)}
+.cl button.full span{color:var(--soft)}
+.cl button u{display:block;text-decoration:none;font-weight:650;letter-spacing:.14em;font-size:14px;margin-top:2px;color:var(--spot)}
+@media(min-width:900px) and (min-height:600px){
+  #play{grid-template:auto minmax(0,1fr) auto auto auto/minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:'bar bar' 'stage lists' 'clue lists' 'tools lists' 'keys lists'}
+  .lists{grid-area:lists;display:grid;grid-template-columns:1fr 1fr;border-left:3px solid var(--ink);overflow:hidden}
+  .lists .cl{overflow-y:auto;padding:16px 14px 30px}
+  #tList{display:none}.tools{grid-template-columns:2fr 1fr 1fr}
+  .keys button{max-width:62px}
+}
+@media(orientation:landscape) and (max-height:599px){
+  #play{grid-template:auto minmax(0,1fr) auto auto/auto minmax(0,1fr);grid-template-areas:'stage bar' 'stage clue' 'stage tools' 'stage keys'}
+  #stage{width:100dvh;max-width:52vw}
+  .bar{padding-top:0;padding-left:4px}.clue{border-top:0;min-height:0;padding-left:0}.keys button{height:34px}.tools button{height:36px}.keys{gap:4px}
+  #say{max-height:100%}
+}
+
+/* Sheets and messages */
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:88dvh;background:var(--paper);color:var(--ink);overflow:hidden}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@media(min-width:600px){dialog{margin:auto}}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:14px 8px 8px 18px;gap:8px}
+.sh h2{font-size:38px}.sh button{width:46px;height:46px;display:grid;place-items:center}
+.sb{overflow-y:auto;padding:4px 18px calc(20px + var(--bot))}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink);flex:1}
+.tabs button{height:42px;width:auto;font-weight:650}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.row{display:block;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line);font-weight:600;font-size:17px}
+.row span{display:block;font-weight:400;font-size:15px;color:var(--soft);margin-top:1px}
+.row.sw{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.row.sw i{flex:none;width:50px;height:28px;border:2px solid var(--ink);position:relative}
+.row.sw i::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;background:var(--ink);transition:transform .15s}
+.row.sw[aria-checked=true] i{background:var(--spot);border-color:var(--spot)}.row.sw[aria-checked=true] i::after{transform:translateX(22px);background:var(--on)}
+.big{display:block;width:100%;height:52px;background:var(--spot);color:var(--on);font-weight:700;font-size:17px;margin-top:12px}
+.big.alt{background:none;color:inherit;border:1.5px solid var(--ink)}
+.res{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:8px 0 14px}
+.res b{display:block;font:400 44px/1 'League Gothic',Impact,sans-serif}.res span{font-size:15px;color:var(--soft)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:0;z-index:9;background:var(--mast);color:#fff;padding:var(--top) 14px 0;min-height:calc(var(--top) + 46px);display:grid;place-items:center;font-size:15.5px;line-height:1.25;font-weight:600;width:100%;text-align:center}
+</style>
+</head>
+<body>
+<main id="home"></main>
+
+<section id="play" hidden data-ed="1">
+  <div class="bar">
+    <button id="bBack" aria-label="Back to all pages"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 4 7 12l8 8"/></svg></button>
+    <h1 id="ttl"></h1><time id="clock"></time>
+    <button id="bMenu" aria-label="Page options"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
+  </div>
+  <div id="stage"><div id="grid" role="application" aria-label="Crossword grid"></div></div>
+  <div class="clue">
+    <button id="bPrev" aria-label="Previous clue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 4 7 12l8 8"/></svg></button>
+    <button id="say" aria-live="polite"></button>
+    <button id="bNext" aria-label="Next clue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m9 4 8 8-8 8"/></svg></button>
+  </div>
+  <div class="tools">
+    <button class="hint" id="tHint"></button>
+    <button id="tCheck">Check</button>
+    <button id="tList">Clues</button>
+    <button id="tZoom" aria-pressed="false">Zoom</button>
+  </div>
+  <div class="keys" id="keys"></div>
+  <div class="lists"><div class="cl" id="la"></div><div class="cl" id="ld"></div></div>
+</section>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="puzzles.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),N=15,KEY='broadsheet:v1';
+const EDS=[,['Morning','Moderate'],['Evening','Hard'],['Midnight','Very hard']];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- saved progress ---------- */
+let S={p:{},set:{live:false,zoom:false},open:null,last:null,tip:false};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.p)S={...S,...v,set:{...S.set,...v.set}}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const rec=id=>S.p[id]||{f:'',got:[],more:[],t:0,help:0,done:0};
+
+/* ---------- puzzle model ---------- */
+const byId=Object.fromEntries(PAGES.map(p=>[p.id,p]));
+function model(p){
+  if(p.m)return p.m;
+  const g=p.grid.join(''),es=[],at=[Array(225).fill(-1),Array(225).fill(-1)],num={};let n=0;
+  const open=(r,c)=>r>=0&&c>=0&&r<N&&c<N&&g[r*N+c]!=='#';
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    if(!open(r,c))continue;let k=0;
+    for(const d of[0,1]){
+      const dr=d,dc=1-d;
+      if(open(r-dr,c-dc)||!open(r+dr,c+dc))continue;
+      if(!k){k=++n;num[r*N+c]=n}
+      const cells=[];for(let y=r,x=c;open(y,x);y+=dr,x+=dc)cells.push(y*N+x);
+      const w=cells.map(i=>g[i]).join(''),q=p.clues[w];
+      es.push({d,n:k,cells,w,clue:q[0],more:q[1],len:q[2]});
+    }
+  }
+  es.sort((a,b)=>a.d-b.d||a.n-b.n);
+  es.forEach((e,i)=>e.cells.forEach(x=>at[e.d][x]=i));
+  return p.m={g,es,at,num,total:[...g].filter(c=>c!=='#').length};
+}
+
+/* ---------- front page ---------- */
+const mini=(p,r)=>{ // the page's real pattern; squares already filled are inked in the spot colour
+  let b='',f='';for(let i=0;i<225;i++){const x=i%N,y=i/N|0,s=`M${x} ${y}h1v1h-1z`;if(p.grid[y][x]==='#')b+=s;else if(r.done||(r.f[i]&&r.f[i]!==' '))f+=s}
+  return`<svg viewBox="0 0 15 15" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--cell)" d="M0 0h15v15H0z"/><path fill="var(--spot)" opacity=".5" d="${f}"/><path fill="var(--block)" d="${b}"/></svg>`};
+const filled=r=>[...r.f].filter(c=>c>='A').length;
+const pct=(p,r)=>Math.max(1,Math.min(99,Math.round(filled(r)/model(p).total*100)));
+const clock=t=>{const h=t/3600|0,m=(t/60|0)%60,s=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`};
+const name=id=>{const[l,n]=id.split('-');return`${EDS[l][0]}, page ${n}`};
+let offlineReady=false;
+function home(){
+  S.open=null;save();
+  const nx=(S.last&&!rec(S.last).done&&S.last)||PAGES.find(p=>!rec(p.id).done)?.id;
+  const r=nx&&rec(nx),started=r&&filled(r)>0;
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+  const standalone=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+  let note='';
+  if(window.PWA&&!standalone&&!S.tip)note=`<div class="note"><p>${ios?'To keep this on your Home Screen and play offline, tap Safari’s Share button, then Add to Home Screen.':'To play offline, install this from your browser’s menu.'}</p><button id="tipx">Got it</button></div>`;
+  else if(standalone&&offlineReady&&!Object.keys(S.p).length)note='<div class="note"><p>All 60 pages are on this device. No internet needed.</p></div>';
+  $('home').innerHTML=`<header class="mast"><div class="wrap"><h1>Broadsheet Crosswords</h1>${nx?`<button class="go" data-id="${nx}" data-ed="${nx[0]}">${mini(byId[nx],r)}<div><b>${started?'Continue':'Start with'} ${name(nx)}</b><span>${started?`${pct(byId[nx],r)}% filled, ${clock(r.t)} so far`:`${EDS[nx[0]][1]}, ${model(byId[nx]).es.length} clues`}</span></div></button>`:''}${note}</div></header>`+
+  [1,2,3].map(l=>{const ps=PAGES.filter(p=>p.id[0]==l),d=ps.filter(p=>rec(p.id).done&&!rec(p.id).shown).length;
+    return`<section class="ed" data-ed="${l}"><div class="wrap"><header><h2>${EDS[l][0]}</h2><p><strong>${EDS[l][1]}</strong>${d} of ${ps.length} done</p></header><div class="pages">${ps.map(p=>{const r=rec(p.id),n=p.id.split('-')[1],st=r.shown?'Shown':r.done?clock(r.t):filled(r)?pct(p,r)+'%':'';
+      return`<button class="pg${r.done?' done':''}" data-id="${p.id}" aria-label="${name(p.id)}${r.done?', finished':filled(r)?', '+st+' filled':''}">${mini(p,r)}<div><b>${n}</b><span>${st}</span></div></button>`}).join('')}</div></div></section>`}).join('');
+}
+$('home').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)return open(b.dataset.id);if(e.target.id==='tipx'){S.tip=true;home()}});
+
+/* ---------- playing ---------- */
+let P,M,R,F=[],cur=0,dir=0,tick,cells=[],homeY=0;
+const ent=()=>M.es[M.at[dir][cur]];
+const has=(i,d)=>M.at[d][i]>=0;
+const wrong=i=>F[i]!==' '&&F[i]!==M.g[i];
+let bad=new Set(),got=new Set();
+function open(id){
+  homeY=scrollY;P=byId[id];M=model(P);R=S.p[id]=rec(id);S.open=S.last=id;
+  F=[...(R.f||' '.repeat(225)).padEnd(225)];got=new Set(R.got);bad=new Set();
+  $('home').hidden=true;const pl=$('play');pl.hidden=false;pl.dataset.ed=id[0];
+  $('ttl').textContent=`${EDS[id[0]][0]} ${id.split('-')[1]}`;
+  const g=$('grid');g.className='';g.innerHTML=F.map((_,i)=>M.g[i]==='#'?'<i class="x"></i>':`<i data-i="${i}">${M.num[i]?`<small>${M.num[i]}</small>`:''}<span></span></i>`).join('');
+  cells=[...g.children];cells.forEach((c,i)=>c.style.setProperty('--d',i%N+(i/N|0)));
+  dir=0;const e=M.es.find(e=>e.cells.some(i=>F[i]===' '))||M.es[0];dir=e.d;cur=e.cells.find(i=>F[i]===' ')??e.cells[0];
+  if(R.at!=null&&M.g[R.at]!=='#'&&R.at>=0){cur=R.at;dir=has(cur,R.dir)?R.dir:1-R.dir}
+  if(S.set.live)F.forEach((_,i)=>wrong(i)&&bad.add(i));
+  setZoom(S.set.zoom);paint();save();
+  clearInterval(tick);showClock();tick=setInterval(()=>{if(!document.hidden&&!R.done&&!$('dlg').open){R.t++;showClock();if(R.t%10===0)store()}},1000);
+}
+const showClock=()=>$('clock').textContent=clock(R.t);
+function store(){if(!P)return;R.f=F.join('');R.got=[...got];R.at=cur;R.dir=dir;save()}
+function leave(){store();clearInterval(tick);if(!filled(R)&&!R.more.length&&!R.done)delete S.p[P.id];P=null;$('play').hidden=true;$('home').hidden=false;home();scrollTo(0,homeY)}
+const wordTxt=e=>`${esc(e.clue)} (${e.len})`;
+const label=e=>`${e.n} ${e.d?'down':'across'}`;
+const askedMore=e=>R.more.includes(e.d+e.w);
+function paint(){
+  const e=ent(),w=new Set(e.cells);
+  cells.forEach((c,i)=>{if(M.g[i]==='#')return;c.className=(i===cur?'on':w.has(i)?'w':'')+(got.has(i)?' got':'')+(bad.has(i)?' bad':'');c.lastChild.textContent=F[i]===' '?'':F[i]});
+  $('say').innerHTML=`<b>${label(e)}</b><span>${wordTxt(e)}</span>${askedMore(e)?`<em>${esc(e.more)}</em>`:''}`;
+  $('say').scrollTop=0;
+  $('tHint').textContent=askedMore(e)?'Show a letter':'Another clue';
+  lists();follow();
+}
+function rows(d){return M.es.map((e,i)=>{if(e.d!==d)return'';const l=e.cells.map(c=>F[c]===' '?'_':F[c]).join(''),full=!l.includes('_'),any=/[A-Z]/.test(l);
+  return`<button data-e="${i}" class="${full?'full ':''}${e===ent()?'cur':''}"><b>${e.n}</b><span>${wordTxt(e)}${any?`<u>${l}</u>`:''}</span></button>`}).join('')}
+const wide=matchMedia('(min-width:900px) and (min-height:600px)');
+let lastE;
+function lists(){
+  if(!wide.matches)return;
+  [['la','Across',0],['ld','Down',1]].forEach(([id,h,d])=>{const b=$(id),y=b.scrollTop;b.innerHTML=`<h3>${h}</h3>${rows(d)}`;b.scrollTop=y});
+  if(lastE!==ent()){lastE=ent();const c=$(dir?'ld':'la').querySelector('.cur');if(c){const b=c.parentNode;if(c.offsetTop-b.offsetTop<b.scrollTop||c.offsetTop-b.offsetTop+c.offsetHeight>b.scrollTop+b.clientHeight)b.scrollTop=c.offsetTop-b.offsetTop-b.clientHeight/3}}
+}
+for(const i of['la','ld'])$(i).addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)goto(+b.dataset.e)});
+function goto(k){const e=M.es[k];dir=e.d;cur=e.cells.find(i=>F[i]===' ')??e.cells[0];paint()}
+function step(by){ // next clue that still has gaps, or simply the next one
+  const n=M.es.length,k=M.at[dir][cur];
+  for(let j=1;j<n;j++){const t=(k+by*j+n*n)%n;if(M.es[t].cells.some(i=>F[i]===' '))return goto(t)}
+  goto((k+by+n)%n);
+}
+
+/* sizing and zoom */
+function fit(){
+  const s=$('stage'),dpr=devicePixelRatio||1,a=Math.min(s.clientWidth-12,s.clientHeight-12)-16,b=Math.floor(a/N*dpr)/dpr;
+  $('grid').style.setProperty('--c',(S.set.zoom?Math.max(b*1.55,38):Math.max(b,14))+'px');follow();
+}
+function setZoom(z){S.set.zoom=z;$('stage').classList.toggle('zoom',z);$('tZoom').setAttribute('aria-pressed',z);fit()}
+function follow(){
+  if(!S.set.zoom||!cells[cur])return;const s=$('stage'),c=cells[cur],e=ent().cells.map(i=>cells[i]);
+  const box=(a,b,size,view)=>{const len=b-a;return len<view-20?(a+b)/2-view/2:size-view/2};
+  const f=e[0],l=e.at(-1),o=$('grid');
+  s.scrollTo({left:box(f.offsetLeft-o.offsetLeft,l.offsetLeft-o.offsetLeft+l.offsetWidth,c.offsetLeft-o.offsetLeft+c.offsetWidth/2,s.clientWidth),top:box(f.offsetTop-o.offsetTop,l.offsetTop-o.offsetTop+l.offsetHeight,c.offsetTop-o.offsetTop+c.offsetHeight/2,s.clientHeight),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+const ro=new ResizeObserver(()=>P&&fit());ro.observe($('stage'));
+wide.addEventListener('change',()=>P&&paint());
+
+$('grid').addEventListener('click',e=>{const c=e.target.closest('[data-i]');if(!c)return;const i=+c.dataset.i;
+  if(i===cur&&has(i,1-dir))dir=1-dir;else{cur=i;if(!has(i,dir))dir=1-dir}paint()});
+
+/* typing */
+function type(ch){
+  if(R.done)return;
+  const e=ent(),k=e.cells.indexOf(cur),was=F[cur];
+  if(!got.has(cur)){F[cur]=ch;bad.delete(cur);if(S.set.live&&wrong(cur))bad.add(cur)}
+  const rest=e.cells.slice(k+1);
+  cur=(was===' '?rest.find(i=>F[i]===' '):undefined)??rest[0]??cur;
+  after();
+}
+function erase(){
+  if(R.done)return;const e=ent();let k=e.cells.indexOf(cur);
+  if(F[cur]===' '||got.has(cur)){if(k>0)cur=e.cells[k-1];else return paint()}
+  if(!got.has(cur)){F[cur]=' ';bad.delete(cur)}
+  store();paint();
+}
+function after(){
+  store();paint();
+  if(F.some((c,i)=>c===' '&&M.g[i]!=='#'))return;
+  const n=F.filter((_,i)=>M.g[i]!=='#'&&wrong(i)).length;
+  if(n)toast(`The grid is full, but ${n} ${n>1?'letters are':'letter is'} wrong.`);else win();
+}
+function win(){
+  if(R.done)return;R.done=Date.now();store();bad.clear();paint();$('grid').classList.add('win');
+  setTimeout(finish,1150);
+}
+function finish(){
+  if(!P)return;const i=PAGES.indexOf(P),nx=PAGES.slice(i+1).concat(PAGES.slice(0,i)).find(p=>!rec(p.id).done);
+  sheet('Page finished',`<div class="res"><div><b>${clock(R.t)}</b><span>time</span></div><div><b>${R.more.length}</b><span>extra clues</span></div><div><b>${got.size}</b><span>letters shown</span></div></div>${nx?`<button class="big" data-a="next" data-id="${nx.id}">Start ${name(nx.id)}</button>`:'<p>That was the last one. You have finished all 60 pages.</p>'}<button class="big alt" data-a="home">All pages</button>`);
+}
+
+/* the clue button: second clue first, then letters */
+function hint(){
+  if(R.done)return;const e=ent();
+  if(!askedMore(e)){R.more.push(e.d+e.w);store();return paint()}
+  const i=[cur,...e.cells].find(i=>F[i]!==M.g[i]);
+  if(i==null)return toast('This answer is already right.');
+  reveal([i]);cur=i;after();
+}
+function reveal(a){for(const i of a){if(F[i]!==M.g[i]){F[i]=M.g[i];got.add(i)}bad.delete(i)}}
+function check(a,what){
+  if(R.done)return;const f=a.filter(i=>F[i]!==' '),w=f.filter(wrong);
+  if(!f.length)return toast(`Nothing to check in this ${what} yet.`);
+  w.forEach(i=>bad.add(i));paint();
+  toast(w.length?`${w.length} wrong ${w.length>1?'letters':'letter'}, crossed out.`:f.length<a.length?'Right so far.':`This ${what} is right.`);
+}
+const all=()=>F.map((_,i)=>i).filter(i=>M.g[i]!=='#');
+
+/* sheets */
+function sheet(h,html,raw){const d=$('dlg');d.dataset.ed=P?P.id[0]:1;d.innerHTML=`<div class="sh">${raw||`<h2>${h}</h2>`}<button data-a="close" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div><div class="sb">${html}</div>`;if(!d.open)d.showModal()}
+function menu(){
+  const e=label(ent());
+  sheet('Options',(R.done?`<button class="row" data-a="again">Start this page again<span>Clears every letter and the clock</span></button>`:
+  `<button class="row" data-a="cpage">Check the whole page<span>Crosses out wrong letters</span></button>
+  <button class="row sw" role="switch" aria-checked="${S.set.live}" data-a="live"><div>Mark mistakes as I type<span>Crosses out a wrong letter straight away</span></div><i></i></button>
+  <button class="row" data-a="rword">Show the answer to ${e}</button>
+  <button class="row" data-a="rpage">Show the whole solution<span>Ends this page</span></button>
+  <button class="row" data-a="again">Clear this page<span>Removes every letter and resets the clock</span></button>`));
+}
+function clueSheet(d=dir){
+  sheet('',`<div class="cl">${rows(d)}</div>`,`<div class="tabs"><button data-a="tab0" aria-pressed="${!d}">Across</button><button data-a="tab1" aria-pressed="${!!d}">Down</button></div>`);
+  $('dlg').querySelector('.cur')?.scrollIntoView({block:'center'});
+}
+const sure=(h,t,a,b)=>sheet(h,`<p>${t}</p><button class="big" data-a="${a}">${b}</button><button class="big alt" data-a="close">Keep playing</button>`);
+$('dlg').addEventListener('click',e=>{
+  const d=$('dlg');if(e.target===d)return d.close();
+  const q=e.target.closest('[data-e]');if(q){d.close();return goto(+q.dataset.e)}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='tab0'||a==='tab1')return clueSheet(+a[3]);
+  if(a==='live'){S.set.live=!S.set.live;b.setAttribute('aria-checked',S.set.live);bad.clear();if(S.set.live)all().forEach(i=>wrong(i)&&bad.add(i));save();return paint()}
+  if(a==='rpage')return sure('Show the solution?','You won’t be able to finish this page yourself unless you clear it.','rpage!','Show the solution');
+  if(a==='again')return sure('Clear this page?','Your letters and time for this page will be lost.','again!','Clear the page');
+  d.close();
+  if(a==='cpage')check(all(),'page');
+  if(a==='rword'){reveal(ent().cells);after()}
+  if(a==='rpage!'){reveal(all());R.shown=true;R.done=Date.now();store();paint()}
+  if(a==='again!'){const id=P.id;delete S.p[id];open(id)}
+  if(a==='next'){store();open(b.dataset.id)}
+  if(a==='home')leave();
+});
+let tt;function toast(t){const x=$('toast');x.textContent=t;x.hidden=false;clearTimeout(tt);tt=setTimeout(()=>x.hidden=true,2600)}
+
+/* buttons and keyboards */
+$('bBack').onclick=leave;$('bMenu').onclick=menu;$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);
+$('say').onclick=()=>{if(has(cur,1-dir)){dir=1-dir;paint()}};
+$('tHint').onclick=hint;$('tCheck').onclick=()=>check(ent().cells,'answer');$('tList').onclick=()=>clueSheet();$('tZoom').onclick=()=>{setZoom(!S.set.zoom);save()};
+$('keys').innerHTML=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM<'].map(r=>`<div>${[...r].map(k=>k==='<'?'<button class="del" data-k="<" aria-label="Delete"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 2h15v16H9l-7-8zM13 6.5l7 7m0-7-7 7"/></svg></button>':`<button data-k="${k}">${k}</button>`).join('')}</div>`).join('');
+const press=k=>k==='<'?erase():type(k);
+$('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();b.classList.add('down');setTimeout(()=>b.classList.remove('down'),110);press(b.dataset.k)});
+$('keys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&e.detail===0)press(b.dataset.k)}); // VoiceOver and Enter
+addEventListener('keydown',e=>{
+  if(!P||$('dlg').open||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;
+  if(/^[a-z]$/i.test(k))type(k.toUpperCase());
+  else if(k==='Backspace'||k==='Delete')erase();
+  else if(k==='Tab')step(e.shiftKey?-1:1);
+  else if(k===' '){if(has(cur,1-dir)){dir=1-dir;paint()}}
+  else if(k.startsWith('Arrow')){const d=/Up|Down/.test(k)?1:0,s=/Up|Left/.test(k)?-1:1;
+    if(d!==dir&&has(cur,d)){dir=d}else{let r=cur/N|0,c=cur%N;do{d?r+=s:c+=s}while(r>=0&&c>=0&&r<N&&c<N&&M.g[r*N+c]==='#');if(r>=0&&c>=0&&r<N&&c<N){cur=r*N+c;if(!has(cur,dir))dir=1-dir}}paint()}
+  else return;e.preventDefault();
+});
+addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>document.hidden&&store());
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+/* start: reopen the page that was on screen */
+const back=S.open&&byId[S.open]&&S.open;home();if(back)open(back);
+if(window.PWA&&'serviceWorker'in navigator){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offlineReady=true;if(!P)home()}).catch(()=>{});
+  navigator.storage?.persist?.().catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
